@@ -1,0 +1,77 @@
+// Grafana Alloy pipeline: Docker container logs -> JSON parsing -> Loki.
+// (Alloy replaces Promtail, which reached end-of-life on 2 March 2026.)
+
+// 1. Discover running containers through the (read-only) Docker socket.
+//    Only containers labelled logging=alloy are collected (here: task-api).
+discovery.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "10s"
+
+  filter {
+    name   = "label"
+    values = ["logging=alloy"]
+  }
+}
+
+// 2. Turn Docker metadata into Loki labels.
+discovery.relabel "task_api" {
+  targets = []
+
+  // service="task-api" from the container label
+  rule {
+    source_labels = ["__meta_docker_container_label_service"]
+    target_label  = "service"
+  }
+
+  // container="task-api" (Docker prefixes names with "/")
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+// 3. Tail the logs of the discovered containers.
+loki.source.docker "task_api" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.containers.targets
+  relabel_rules = discovery.relabel.task_api.rules
+  forward_to    = [loki.process.task_api.receiver]
+}
+
+// 4. Parse the app's JSON log line.
+loki.process "task_api" {
+  stage.json {
+    expressions = {
+      level     = "level",
+      app       = "service",
+      studentId = "studentId",
+      ts        = "timestamp",
+    }
+  }
+
+  // Use the application's own timestamp instead of the ingestion time.
+  stage.timestamp {
+    source = "ts"
+    format = "RFC3339Nano"
+  }
+
+  // Low-cardinality index labels only: level is one of info | warn | error.
+  stage.labels {
+    values = { level = "" }
+  }
+
+  // Per-line attributes go to structured metadata (queryable, but not indexed).
+  stage.structured_metadata {
+    values = { app = "", studentId = "" }
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+// 5. Push to Loki.
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

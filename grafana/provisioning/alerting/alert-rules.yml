@@ -1,0 +1,68 @@
+# Provisioned Grafana-managed alert rules (evaluated every 30s).
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: task-api-alerts
+    folder: ESOF401
+    interval: 30s
+    rules:
+      # Fires when the API returns more than 0.05 HTTP 5xx responses per second for 1 minute.
+      # Demo: run `for i in $(seq 30); do curl -s localhost:3000/api/demo/error; sleep 1; done`
+      - uid: task-api-high-5xx-rate
+        title: High 5xx Error Rate
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: sum(rate(http_requests_total{job="task-api", status_code=~"5.."}[1m])) or vector(0)
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0.05] }
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels:
+          severity: critical
+          service: task-api
+        annotations:
+          summary: Task API is returning HTTP 5xx errors
+          description: '5xx rate is {{ printf "%.3f" $values.A.Value }} req/s (threshold 0.05 req/s for 1m).'
+
+      # Fires when Prometheus cannot scrape the API for 1 minute.
+      - uid: task-api-down
+        title: Task API Down
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: up{job="task-api"}
+              instant: true
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [1] }
+        for: 1m
+        noDataState: Alerting
+        execErrState: Error
+        labels:
+          severity: critical
+          service: task-api
+        annotations:
+          summary: Prometheus cannot scrape the Task API (up == 0)

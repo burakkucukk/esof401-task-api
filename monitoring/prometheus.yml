@@ -1,0 +1,20 @@
+# Prometheus scrape configuration for the ESOF401 stack.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    project: esof401
+
+scrape_configs:
+  # The Task API exposes prom-client metrics at /metrics (Docker DNS name: task-api).
+  - job_name: task-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["task-api:3000"]
+        labels:
+          service: task-api
+
+  # Prometheus monitoring itself.
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
