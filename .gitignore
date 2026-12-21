@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Environment & secrets (only .env.example is committed)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Test / coverage output
+coverage/
+
+# Local data volumes (if bind-mounted instead of named volumes)
+data/
+grafana-data/
+loki-data/
+prometheus-data/
+
+# Logs, OS & editor files
+*.log
+npm-debug.log*
+.DS_Store
+.vscode/
+.idea/
+
+# AI assistant local files
+CLAUDE.md
+.claude/
