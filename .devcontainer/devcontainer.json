@@ -1,0 +1,22 @@
+// GitHub Codespaces / VS Code Dev Container: Node 24 + Docker-in-Docker so the full stack runs inside.
+{
+  "name": "ESOF401 Task API",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:24",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
+  "hostRequirements": { "memory": "8gb" },
+  "forwardPorts": [3000, 3001, 9090, 3100],
+  "portsAttributes": {
+    "3000": { "label": "Task API" },
+    "3001": { "label": "Grafana", "onAutoForward": "openBrowser" },
+    "9090": { "label": "Prometheus" },
+    "3100": { "label": "Loki" }
+  },
+  "postCreateCommand": "npm ci",
+  "customizations": {
+    "vscode": {
+      "extensions": ["dbaeumer.vscode-eslint", "ms-azuretools.vscode-docker", "grafana.grafana-alloy"]
+    }
+  }
+}
