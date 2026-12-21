@@ -1,0 +1,21 @@
+# Keep the build context small and free of secrets.
+node_modules
+npm-debug.log*
+coverage
+tests
+.git
+.github
+.devcontainer
+.env
+.env.*
+*.md
+Dockerfile
+.dockerignore
+docker-compose.yml
+monitoring
+logging
+grafana
+scripts
+eslint.config.js
+CLAUDE.md
+.claude
